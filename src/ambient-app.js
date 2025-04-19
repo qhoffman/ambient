@@ -21,7 +21,7 @@ class AmbientApp extends LitElement {
       max-width: 960px;
       margin: 0 auto;
       text-align: center;
-      background-color: var(--ambient-app-background-color);
+      // background-color: var(--ambient-app-background-color);
       --header-height: 64px;
     }
 
@@ -33,7 +33,7 @@ class AmbientApp extends LitElement {
       font-weight: lighter;
       margin: 2px;
       font-size: 1.1em;
-      color: #757575;
+      color: light-dark(#757575, #EEE);
     }
     #header {
       position: fixed;
@@ -43,7 +43,8 @@ class AmbientApp extends LitElement {
       height: var(--header-height);
       padding: 5px;
       box-sizing: border-box;
-      background: #f8f8f8;
+      background: light-dark(#f8f8f8, #000);
+      color: light-dark(#000, #EEE);
       z-index: 1000;
       display: flex;
       align-items: center;
@@ -52,6 +53,7 @@ class AmbientApp extends LitElement {
     }
     #headerLogo {
       height: calc(var(--header-height) - 10px);
+      color: light-dark(#666666, #DDDDDD);
     }
     #headerText {
       padding-left: 10px;
@@ -75,7 +77,7 @@ class AmbientApp extends LitElement {
       max-width: 600px;
       width: 90vw;
       margin: 24px;
-      background: white;
+      background: light-dark(#FFF, #111);
       border-radius: 5px;
       box-sizing: border-box;
       padding: 10px 15px 10px 5px;
@@ -92,6 +94,10 @@ class AmbientApp extends LitElement {
       gap: 10px;
       margin-left: min(5vw, 20px);
     }
+    .bottomButton {
+      --paper-button-default-color:light-dark(#000, #CCC);
+      --paper-button-default-text-color: light-dark(#FFF, #222);
+    }
   `;
 
   constructor() {
@@ -101,7 +107,7 @@ class AmbientApp extends LitElement {
       white: {
         name: 'White',
         key: 'white',
-        color: '#000',
+        color: 'light-dark(#000, #FFF)',
         url: 'https://firebasestorage.googleapis.com/v0/b/ambient-6540d.appspot.com/o/WhiteNoise_001_10s_128kbps_opus.ogg?alt=media&token=05c6436f-e346-425d-aa4a-7eb71c6a7058',
       },
       brown: {
@@ -418,8 +424,8 @@ class AmbientApp extends LitElement {
               <div id="stopFooter">
                 <div style="width:auto;max-width:600px;">
                   <lit-paper-button
+                    class="bottomButton"
                     @click="${e => this.stopAll(e)}"
-                    style="--paper-button-default-color:#000"
                     >STOP ALL</lit-paper-button
                   >
                 </div>
@@ -429,9 +435,9 @@ class AmbientApp extends LitElement {
               <div id="stopFooter">
                 <div style="width:auto;max-width:600px;">
                   <lit-paper-button
+                    class="bottomButton"
                     id="resumeLastPlayedButton"
                     @click="${e => this.resumeLastPlayed(e)}"
-                    style="--paper-button-default-color:#000"
                     >RESUME LAST PLAYED</lit-paper-button
                   >
                 </div>
