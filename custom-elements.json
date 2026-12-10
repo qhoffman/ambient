@@ -17,6 +17,44 @@
             },
             {
               "kind": "method",
+              "name": "updatePreset",
+              "parameters": [
+                {
+                  "name": "presetKey",
+                  "default": "'lastPlayed'"
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "resumeLastPlayed",
+              "parameters": [
+                {
+                  "name": "e"
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "loadPreset",
+              "parameters": [
+                {
+                  "name": "presetKey",
+                  "default": "'lastPlayed'"
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "setInputsToMatchPreset",
+              "parameters": [
+                {
+                  "name": "presetData"
+                }
+              ]
+            },
+            {
+              "kind": "method",
               "name": "soundToggled",
               "parameters": [
                 {
@@ -117,17 +155,17 @@
               "type": {
                 "text": "object"
               },
-              "default": "{\n      white: {\n        name: 'White',\n        key: 'white',\n        color: '#000',\n        url: 'https://firebasestorage.googleapis.com/v0/b/ambient-6540d.appspot.com/o/WhiteNoise_001_10s_128kbps_opus.ogg?alt=media&token=05c6436f-e346-425d-aa4a-7eb71c6a7058',\n      },\n      brown: {\n        name: 'Brown',\n        key: 'brown',\n        color: '#926239',\n        url: 'https://firebasestorage.googleapis.com/v0/b/ambient-6540d.appspot.com/o/BrownNoise_001_10s_128kbps_opus.ogg?alt=media&token=36d35c5e-1368-4628-8597-65994f940d21',\n      },\n      pink: {\n        name: 'Pink',\n        key: 'pink',\n        color: '#FFA7B6',\n        url: 'https://firebasestorage.googleapis.com/v0/b/ambient-6540d.appspot.com/o/PinkNoise_001_10s_128kbps_opus.ogg?alt=media&token=d6928f72-f754-4700-bdcc-cf828a26706c',\n      },\n      oceanShoreline: {\n        name: 'Ocean Shoreline',\n        key: 'oceanShoreline',\n        color: '#4988B3',\n        url: 'https://firebasestorage.googleapis.com/v0/b/ambient-6540d.appspot.com/o/OceanClose_001_128kbps_opus.ogg?alt=media&token=ebbc84ea-5cbc-441f-bb2a-b95aa7db9dff',\n      },\n    }",
+              "default": "{\n      white: {\n        name: 'White',\n        key: 'white',\n        color: 'light-dark(#000, #FFF)',\n        url: 'https://firebasestorage.googleapis.com/v0/b/ambient-6540d.appspot.com/o/WhiteNoise_001_10s_128kbps_opus.ogg?alt=media&token=05c6436f-e346-425d-aa4a-7eb71c6a7058',\n      },\n      brown: {\n        name: 'Brown',\n        key: 'brown',\n        color: '#926239',\n        url: 'https://firebasestorage.googleapis.com/v0/b/ambient-6540d.appspot.com/o/BrownNoise_001_10s_128kbps_opus.ogg?alt=media&token=36d35c5e-1368-4628-8597-65994f940d21',\n      },\n      pink: {\n        name: 'Pink',\n        key: 'pink',\n        color: '#FFA7B6',\n        url: 'https://firebasestorage.googleapis.com/v0/b/ambient-6540d.appspot.com/o/PinkNoise_001_10s_128kbps_opus.ogg?alt=media&token=d6928f72-f754-4700-bdcc-cf828a26706c',\n      },\n      oceanShoreline: {\n        name: 'Ocean Shoreline',\n        key: 'oceanShoreline',\n        color: '#4988B3',\n        url: 'https://firebasestorage.googleapis.com/v0/b/ambient-6540d.appspot.com/o/OceanClose_001_128kbps_opus.ogg?alt=media&token=ebbc84ea-5cbc-441f-bb2a-b95aa7db9dff',\n      },\n    }",
               "privacy": "public",
               "attribute": "sounds"
             },
             {
               "kind": "field",
-              "name": "playing",
+              "name": "state",
               "type": {
                 "text": "object"
               },
-              "default": "{}"
+              "default": "{\n      audioContexts:{},\n      playingSettings:{}\n    }"
             },
             {
               "kind": "field",
@@ -144,6 +182,14 @@
                 "text": "null"
               },
               "default": "null"
+            },
+            {
+              "kind": "field",
+              "name": "mostRecentPresetExists",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false"
             },
             {
               "kind": "field",
