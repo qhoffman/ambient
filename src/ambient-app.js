@@ -6,7 +6,6 @@ import { openDB } from 'idb';
 class AmbientApp extends LitElement {
   static properties = {
     sounds: { type: Array },
-    opusSupport: { type: Boolean },
   };
 
   static styles = css`
@@ -108,25 +107,25 @@ class AmbientApp extends LitElement {
         name: 'White',
         key: 'white',
         color: 'light-dark(#000, #FFF)',
-        url: 'https://firebasestorage.googleapis.com/v0/b/ambient-6540d.appspot.com/o/WhiteNoise_001_10s_128kbps_opus.ogg?alt=media&token=05c6436f-e346-425d-aa4a-7eb71c6a7058',
+        url: 'assets/audio/WhiteNoise_001_10s_128kbps_opus.ogg',
       },
       brown: {
         name: 'Brown',
         key: 'brown',
         color: '#926239',
-        url: 'https://firebasestorage.googleapis.com/v0/b/ambient-6540d.appspot.com/o/BrownNoise_001_10s_128kbps_opus.ogg?alt=media&token=36d35c5e-1368-4628-8597-65994f940d21',
+        url: 'assets/audio/BrownNoise_001_10s_128kbps_opus.ogg',
       },
       pink: {
         name: 'Pink',
         key: 'pink',
         color: '#FFA7B6',
-        url: 'https://firebasestorage.googleapis.com/v0/b/ambient-6540d.appspot.com/o/PinkNoise_001_10s_128kbps_opus.ogg?alt=media&token=d6928f72-f754-4700-bdcc-cf828a26706c',
+        url: 'assets/audio/PinkNoise_001_10s_128kbps_opus.ogg',
       },
       oceanShoreline: {
         name: 'Ocean Shoreline',
         key: 'oceanShoreline',
         color: '#4988B3',
-        url: 'https://firebasestorage.googleapis.com/v0/b/ambient-6540d.appspot.com/o/OceanClose_001_128kbps_opus.ogg?alt=media&token=ebbc84ea-5cbc-441f-bb2a-b95aa7db9dff',
+        url: 'assets/audio/OceanClose_001_128kbps_opus.ogg',
       },
     };
     this.initIDB();
@@ -135,19 +134,30 @@ class AmbientApp extends LitElement {
       playingSettings:{}
     }
     this.fetching = {};
-    this.setOpusSupport();
     this.wakeLock = null;
     this.mostRecentPresetExists = false;
   }
 
   initIDB() {
-    openDB('ambientSounds', 1, {
-      upgrade(db) {
-        db.createObjectStore('sounds');
-      },
-    }).then(dbo => {
-      this.idb = dbo;
-    });
+    // One-time cleanup: purge the orphaned audio cache written by older versions.
+    // Resolves on any outcome so a delete blocked by another tab can't wedge init.
+    new Promise(resolve => {
+      const request = indexedDB.deleteDatabase('ambientSounds');
+      const done = () => resolve();
+      request.onsuccess = done;
+      request.onerror = done;
+      request.onblocked = done;
+    })
+      .then(() =>
+        openDB('ambientSounds', 1, {
+          upgrade(db) {
+            db.createObjectStore('sounds');
+          },
+        })
+      )
+      .then(dbo => {
+        this.idb = dbo;
+      });
     openDB('presetDB', 1, {
       upgrade(db) {
         db.createObjectStore('presets');
@@ -346,17 +356,6 @@ class AmbientApp extends LitElement {
       this.state.playingSettings[key].volume = volume;
       this.updatePreset();
     }
-  }
-
-  setOpusSupport() {
-    // Create a dummy audio element
-    const audio = document.createElement('audio');
-
-    // Check if the browser supports the Opus audio codec
-    const opusSupport = audio.canPlayType('audio/ogg; codecs=opus');
-
-    // Return true if the browser supports Opus, false otherwise
-    this.opusSupport = opusSupport === 'probably' || opusSupport === 'maybe';
   }
 
   render() {
