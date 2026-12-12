@@ -13,7 +13,7 @@
           "members": [
             {
               "kind": "method",
-              "name": "initIDB"
+              "name": "initStorage"
             },
             {
               "kind": "method",
@@ -27,12 +27,7 @@
             },
             {
               "kind": "method",
-              "name": "resumeLastPlayed",
-              "parameters": [
-                {
-                  "name": "e"
-                }
-              ]
+              "name": "resumeLastPlayed"
             },
             {
               "kind": "method",
@@ -73,24 +68,6 @@
             },
             {
               "kind": "method",
-              "name": "restartSound",
-              "parameters": [
-                {
-                  "name": "key"
-                }
-              ]
-            },
-            {
-              "kind": "method",
-              "name": "setRestart",
-              "parameters": [
-                {
-                  "name": "key"
-                }
-              ]
-            },
-            {
-              "kind": "method",
               "name": "updatePlayPauseButton",
               "parameters": [
                 {
@@ -109,7 +86,13 @@
             },
             {
               "kind": "method",
-              "name": "stopAll"
+              "name": "stopAll",
+              "parameters": [
+                {
+                  "name": "savePreset",
+                  "default": "true"
+                }
+              ]
             },
             {
               "kind": "method",
@@ -118,6 +101,24 @@
             {
               "kind": "method",
               "name": "checkIfAnyPlaying"
+            },
+            {
+              "kind": "method",
+              "name": "updateWakeLock"
+            },
+            {
+              "kind": "method",
+              "name": "releaseWakeLock"
+            },
+            {
+              "kind": "field",
+              "name": "handleVisibilityChange",
+              "default": "() => {\n    // Re-acquire the wake lock after the screen unlocks / tab becomes visible.\n    if (document.visibilityState === 'visible') {\n      this.updateWakeLock();\n    }\n  }"
+            },
+            {
+              "kind": "field",
+              "name": "handlePageHide",
+              "default": "() => {\n    this.releaseWakeLock();\n  }"
             },
             {
               "kind": "method",
@@ -136,6 +137,10 @@
                   "name": "e"
                 }
               ]
+            },
+            {
+              "kind": "method",
+              "name": "renderFooter"
             },
             {
               "kind": "field",
@@ -161,7 +166,7 @@
               "type": {
                 "text": "object"
               },
-              "default": "{\n      audioContexts:{},\n      playingSettings:{}\n    }"
+              "default": "{\n      audioContexts: {},\n      playingSettings: {},\n    }"
             },
             {
               "kind": "field",
@@ -181,17 +186,39 @@
             },
             {
               "kind": "field",
+              "name": "anyPlaying",
+              "privacy": "public",
+              "attribute": "anyPlaying"
+            },
+            {
+              "kind": "field",
               "name": "mostRecentPresetExists",
-              "type": {
-                "text": "boolean"
-              },
-              "default": "false"
+              "privacy": "public",
+              "attribute": "mostRecentPresetExists"
+            },
+            {
+              "kind": "field",
+              "name": "showVersion",
+              "privacy": "public",
+              "attribute": "showVersion"
             }
           ],
           "attributes": [
             {
               "name": "sounds",
               "fieldName": "sounds"
+            },
+            {
+              "name": "anyPlaying",
+              "fieldName": "anyPlaying"
+            },
+            {
+              "name": "mostRecentPresetExists",
+              "fieldName": "mostRecentPresetExists"
+            },
+            {
+              "name": "showVersion",
+              "fieldName": "showVersion"
             }
           ],
           "superclass": {
@@ -397,9 +424,9 @@
             },
             {
               "kind": "field",
-              "name": "label",
+              "name": "ariaLabel",
               "privacy": "public",
-              "attribute": "label"
+              "attribute": "aria-label"
             }
           ],
           "attributes": [
@@ -408,8 +435,8 @@
               "fieldName": "playing"
             },
             {
-              "name": "label",
-              "fieldName": "label"
+              "name": "aria-label",
+              "fieldName": "ariaLabel"
             }
           ],
           "superclass": {

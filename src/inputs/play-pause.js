@@ -3,7 +3,7 @@ import { LitElement, html, css } from 'lit';
 export class playPause extends LitElement {
   static properties = {
     playing: { type: Boolean },
-    label: { type: String },
+    ariaLabel: { type: String, attribute: 'aria-label' },
   };
 
   static styles = css`
@@ -80,10 +80,6 @@ export class playPause extends LitElement {
   play() {
     this.playing = true;
     this.update();
-    // const bl = this.shadowRoot.getElementById('pt2');
-    // playPause.removeAdd(bl, 'play', 'pause');
-    // const re = this.shadowRoot.getElementById('pt1');
-    // playPause.removeAdd(re, 'play', 'pause');
     const holder = this.shadowRoot.getElementById('playPause');
     playPause.removeAdd(holder, 'played', 'paused');
   }
@@ -91,10 +87,6 @@ export class playPause extends LitElement {
   pause() {
     this.playing = false;
     this.update();
-    // const bl = this.shadowRoot.getElementById('pt2');
-    // playPause.removeAdd(bl, 'pause', 'play');
-    // const re = this.shadowRoot.getElementById('pt1');
-    // playPause.removeAdd(re, 'pause', 'play');
     const holder = this.shadowRoot.getElementById('playPause');
     playPause.removeAdd(holder, 'paused', 'played');
   }
@@ -113,7 +105,7 @@ export class playPause extends LitElement {
         tabindex="0"
         @keyup="${e => this.keyUp(e)}"
         @click="${e => this.togglePlayPause(e)}"
-        aria-label="${this.label}"
+        aria-label="${this.ariaLabel}"
       >
         <div id="hackground" class="${this.playing}"></div>
         <div id="pt1" class="part ${this.playing}"></div>

@@ -55,25 +55,23 @@ export class litPaperButton extends LitElement {
   // }
 
   updated() {
-    if (this.color !== '') {
-      this.shadowRoot.getElementById('button').style.color = this.color;
+    const button = this.shadowRoot.getElementById('button');
+    if (this.color) {
+      button.style.color = this.color;
     }
-    if (this.backgroundColor !== '') {
-      this.shadowRoot.getElementById('button').style.backgroundColor =
-        this.backgroundColor;
+    if (this.backgroundColor) {
+      button.style.backgroundColor = this.backgroundColor;
     }
-    if (this.border !== '') {
-      this.shadowRoot.getElementById(
-        'button'
-      ).style.border = `1px solid ${this.color}`;
+    if (this.border) {
+      button.style.border = `1px solid ${this.color}`;
     }
-    if (this.borderRadius !== '0px') {
-      this.shadowRoot.getElementById('button').style.borderRadius =
-        this.borderRadius || '5px';
+    if (this.borderRadius) {
+      button.style.borderRadius = this.borderRadius;
+    } else {
+      button.style.borderRadius = '5px';
     }
-    if (this.padding !== '') {
-      this.shadowRoot.getElementById('button').style.padding =
-        this.padding || '10px';
+    if (this.padding) {
+      button.style.padding = this.padding;
     }
   }
 
@@ -98,7 +96,7 @@ export class litPaperButton extends LitElement {
   }
 
   keyPressed(e) {
-    if (e.keyCode === 13) {
+    if (e.key === 'Enter' || e.key === ' ') {
       const box = this.shadowRoot
         .getElementById('button')
         .getBoundingClientRect();
@@ -135,7 +133,9 @@ export class litPaperButton extends LitElement {
   removeElement(elementId) {
     // Removes an element from the document
     const element = this.shadowRoot.getElementById(elementId);
-    element.parentNode.removeChild(element);
+    if (element) {
+      element.parentNode.removeChild(element);
+    }
   }
 }
 customElements.define('lit-paper-button', litPaperButton);
