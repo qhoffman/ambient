@@ -23,10 +23,10 @@ describe('ambient-app', () => {
     expect(label.startsWith('Pause')).to.be.true;
   });
 
-  it('stopSound is safe with no source', async () => {
+  it('stopSound is safe with no element', async () => {
     const el = await fixture(html`<ambient-app></ambient-app>`);
-    expect(() => el.stopSound('white')).to.not.throw();
-    el.state.audioContexts.white = {};
+    expect(() => el.stopSound('-white')).to.not.throw();
+    el.state.audioElements.white = { pause: () => {} };
     expect(() => el.stopSound('white')).to.not.throw();
     expect(el.anyPlaying).to.be.false;
   });
@@ -49,19 +49,29 @@ describe('ambient-app', () => {
     expect(getSlider('pink').value).to.equal('0');
   });
 
-  it('volume change routes through setTargetAtTime', async () => {
+  it('volume change sets the audio element volume', async () => {
     const el = await fixture(html`<ambient-app></ambient-app>`);
     el.updatePreset = () => {};
-    const calls = [];
-    const gain = { setTargetAtTime: (...a) => calls.push(a) };
     el.state.playingSettings.white = { playing: true, volume: 100 };
-    el.state.audioContexts.white = { gainNode: { gain } };
-    el.audioContext = { currentTime: 1.5 };
+    el.state.audioElements.white = { volume: 1 };
     const ev = { target: { id: 'volumeSlider_white', value: '40' } };
     el.volumeChanged(ev);
-    expect(calls).to.have.lengthOf(1);
-    expect(calls[0][0]).to.equal(0.4);
-    expect(calls[0][1]).to.equal(1.5);
+    expect(el.state.audioElements.white.volume).to.equal(0.4);
     expect(el.state.playingSettings.white.volume).to.equal('40');
+  });
+
+  it('media session reflects playing state', async () => {
+    const el = await fixture(html`<ambient-app></ambient-app>`);
+    if (!('mediaSession' in navigator)) return;
+    el.anyPlaying = true;
+    el.updateMediaSession();
+    expect(navigator.mediaSession.playbackState).to.equal('playing');
+    expect(navigator.mediaSession.metadata).to.exist;
+    expect(navigator.mediaSession.metadata.title).to.equal('Ambient');
+
+    el.anyPlaying = false;
+    el.updateMediaSession();
+    expect(navigator.mediaSession.playbackState).to.equal('none');
+    expect(navigator.mediaSession.metadata).to.be.null;
   });
 });

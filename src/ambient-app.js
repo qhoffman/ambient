@@ -104,7 +104,7 @@ class AmbientApp extends LitElement {
 
   constructor() {
     super();
-    this.version = '2.1.3';
+    this.version = '2.2.0';
     this.sounds = {
       white: {
         name: 'White',
@@ -133,10 +133,9 @@ class AmbientApp extends LitElement {
     };
     this.initStorage();
     this.state = {
-      audioContexts: {},
+      audioElements: {},
       playingSettings: {},
     };
-    this.fetching = {};
     this.wakeLock = null;
   }
 
@@ -228,9 +227,9 @@ class AmbientApp extends LitElement {
   }
 
   stopSound(key) {
-    const ctx = this.state.audioContexts[key];
-    if (ctx?.source) {
-      ctx.source.stop();
+    const el = this.state.audioElements[key];
+    if (el) {
+      el.pause();
     }
     if (this.state.playingSettings[key]) {
       this.state.playingSettings[key].playing = false;
@@ -247,52 +246,29 @@ class AmbientApp extends LitElement {
   }
 
   playSound(key) {
-    if (!this.audioContext) {
-      this.audioContext = new AudioContext();
+    let el = this.state.audioElements[key];
+    if (!el) {
+      el = new Audio();
+      el.loop = true;
+      el.src = this.sounds[key].url;
+      this.state.audioElements[key] = el;
     }
-    if (this.audioContext.state === 'suspended') {
-      this.audioContext.resume();
-    }
-    if (!this.fetching[key]) {
-      this.fetching[key] = true;
-      this.getSound(key)
-        .then(audioData => this.audioContext.decodeAudioData(audioData))
-        .then(buffer => {
-          const volume = this.shadowRoot.getElementById(
-            `volumeSlider_${key}`
-          ).value;
-          this.state.audioContexts[key] = this.state.audioContexts[key] || {};
-          const ctx = this.state.audioContexts[key];
-          ctx.source = this.audioContext.createBufferSource();
-          ctx.gainNode = this.audioContext.createGain();
-          ctx.sound = this.sounds[key];
-          ctx.key = key;
-          ctx.source.buffer = buffer;
-          ctx.gainNode.gain.value = volume / 100;
-          ctx.gainNode.connect(this.audioContext.destination);
-          ctx.source.connect(ctx.gainNode);
-          ctx.source.loop = true;
-          this.state.playingSettings[key] = { playing: true, volume };
-          ctx.source.start();
-          this.fetching[key] = false;
-          this.updatePlayPauseButton(key);
-          ctx.source.onended = () => {
-            this.updatePlayPauseButton(key);
-          };
-          this.updateStopButton();
-          this.updatePreset();
-        })
-        .catch(err => {
-          console.error(`Failed to play sound "${key}":`, err);
-          this.fetching[key] = false;
-          this.state.playingSettings[key] = {
-            ...(this.state.playingSettings[key] || {}),
-            playing: false,
-          };
-          this.updatePlayPauseButton(key);
-          this.updateStopButton();
-        });
-    }
+    const slider = this.shadowRoot.getElementById(`volumeSlider_${key}`);
+    const volume = slider ? slider.value : 100;
+    el.volume = volume / 100;
+    this.state.playingSettings[key] = { playing: true, volume };
+    this.updatePlayPauseButton(key);
+    this.updateStopButton();
+    el.play()
+      .then(() => this.updatePreset())
+      .catch(err => {
+        console.error(`Failed to play sound "${key}":`, err);
+        if (this.state.playingSettings[key]) {
+          this.state.playingSettings[key].playing = false;
+        }
+        this.updatePlayPauseButton(key);
+        this.updateStopButton();
+      });
   }
 
   stopAll(savePreset = true) {
@@ -310,6 +286,7 @@ class AmbientApp extends LitElement {
   updateStopButton() {
     this.anyPlaying = this.checkIfAnyPlaying();
     this.updateWakeLock();
+    this.updateMediaSession();
   }
 
   checkIfAnyPlaying() {
@@ -367,6 +344,7 @@ class AmbientApp extends LitElement {
     super.connectedCallback();
     document.addEventListener('visibilitychange', this.handleVisibilityChange);
     window.addEventListener('pagehide', this.handlePageHide);
+    this.setupMediaSessionActions();
   }
 
   disconnectedCallback() {
@@ -377,27 +355,60 @@ class AmbientApp extends LitElement {
     );
     window.removeEventListener('pagehide', this.handlePageHide);
     this.releaseWakeLock();
+    if ('mediaSession' in navigator) {
+      navigator.mediaSession.setActionHandler('play', null);
+      navigator.mediaSession.setActionHandler('pause', null);
+      navigator.mediaSession.setActionHandler('stop', null);
+    }
   }
 
-  async getSound(key) {
-    const response = await fetch(this.sounds?.[key]?.url);
-    if (!response.ok) {
-      throw new Error(`Failed to fetch "${key}" sound: ${response.status}`);
+  setupMediaSessionActions() {
+    if (!('mediaSession' in navigator)) return;
+    navigator.mediaSession.setActionHandler('play', () =>
+      this.resumeLastPlayed()
+    );
+    navigator.mediaSession.setActionHandler('pause', () => this.stopAll(false));
+    navigator.mediaSession.setActionHandler('stop', () => this.stopAll());
+  }
+
+  updateMediaSession() {
+    if (!('mediaSession' in navigator)) return;
+    try {
+      if (this.anyPlaying) {
+        navigator.mediaSession.metadata = new MediaMetadata({
+          title: 'Ambient',
+          artist: 'Ambient',
+          artwork: [
+            {
+              src: 'assets/icon-192x192.png',
+              sizes: '192x192',
+              type: 'image/png',
+            },
+            {
+              src: 'assets/icon-512x512.png',
+              sizes: '512x512',
+              type: 'image/png',
+            },
+          ],
+        });
+        navigator.mediaSession.playbackState = 'playing';
+      } else {
+        navigator.mediaSession.metadata = null;
+        navigator.mediaSession.playbackState = 'none';
+      }
+    } catch (err) {
+      // Media session is best-effort (e.g. unsupported MediaMetadata).
+      console.warn('Media session update failed:', err);
     }
-    return response.arrayBuffer();
   }
 
   volumeChanged(e) {
     const key = e.target.id.split('_')[1];
     const volume = e.target.value;
     if (this.state.playingSettings[key]?.playing === true) {
-      const gainNode = this.state.audioContexts[key]?.gainNode;
-      if (gainNode) {
-        gainNode.gain.setTargetAtTime(
-          volume / 100,
-          this.audioContext.currentTime,
-          0.01
-        );
+      const el = this.state.audioElements[key];
+      if (el) {
+        el.volume = volume / 100;
       }
       this.state.playingSettings[key].volume = volume;
       this.updatePreset();
