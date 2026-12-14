@@ -134,9 +134,12 @@ class AmbientApp extends LitElement {
     this.initStorage();
     this.state = {
       audioElements: {},
+      audioContexts: {},
       playingSettings: {},
     };
+    this.audioContext = null;
     this.wakeLock = null;
+    this.loopLookaheadSeconds = 2;
   }
 
   async initStorage() {
@@ -231,6 +234,7 @@ class AmbientApp extends LitElement {
     if (el) {
       el.pause();
     }
+    this.teardownLoop(key);
     if (this.state.playingSettings[key]) {
       this.state.playingSettings[key].playing = false;
     }
@@ -245,30 +249,125 @@ class AmbientApp extends LitElement {
     }
   }
 
-  playSound(key) {
+  async playSound(key) {
+    if (!this.audioContext) {
+      this.audioContext = new AudioContext();
+    }
+    if (this.audioContext.state === 'suspended') {
+      this.audioContext.resume();
+    }
     let el = this.state.audioElements[key];
     if (!el) {
       el = new Audio();
-      el.loop = true;
-      el.src = this.sounds[key].url;
       this.state.audioElements[key] = el;
     }
+    const ctx = this.state.audioContexts[key] || {};
+    this.state.audioContexts[key] = ctx;
+    if (!ctx.gain) {
+      ctx.gain = this.audioContext.createGain();
+      ctx.streamDest = this.audioContext.createMediaStreamDestination();
+      ctx.gain.connect(ctx.streamDest);
+    }
+    // The element plays the Web Audio graph as a live MediaStream, so Chrome
+    // treats it as a real media player (background playback + media session)
+    // while the loop itself stays sample-accurate.
+    el.srcObject = ctx.streamDest.stream;
     const slider = this.shadowRoot.getElementById(`volumeSlider_${key}`);
     const volume = slider ? slider.value : 100;
     el.volume = volume / 100;
     this.state.playingSettings[key] = { playing: true, volume };
     this.updatePlayPauseButton(key);
     this.updateStopButton();
-    el.play()
-      .then(() => this.updatePreset())
-      .catch(err => {
-        console.error(`Failed to play sound "${key}":`, err);
-        if (this.state.playingSettings[key]) {
-          this.state.playingSettings[key].playing = false;
-        }
-        this.updatePlayPauseButton(key);
-        this.updateStopButton();
-      });
+
+    const startPlayback = () => {
+      const result = el.play();
+      if (result && typeof result.then === 'function') {
+        result
+          .then(() => this.updatePreset())
+          .catch(err => {
+            console.error(`Failed to play sound "${key}":`, err);
+            if (this.state.playingSettings[key]) {
+              this.state.playingSettings[key].playing = false;
+            }
+            this.updatePlayPauseButton(key);
+            this.updateStopButton();
+          });
+      } else {
+        this.updatePreset();
+      }
+      this.startLoop(key);
+    };
+
+    if (ctx.buffer) {
+      startPlayback();
+      return;
+    }
+    try {
+      const audioData = await this.getSound(key);
+      ctx.buffer = await this.audioContext.decodeAudioData(audioData);
+      ctx.duration = ctx.buffer.duration;
+      startPlayback();
+    } catch (err) {
+      console.error(`Failed to play sound "${key}":`, err);
+      if (this.state.playingSettings[key]) {
+        this.state.playingSettings[key].playing = false;
+      }
+      this.updatePlayPauseButton(key);
+      this.updateStopButton();
+    }
+  }
+
+  async getSound(key) {
+    const response = await fetch(this.sounds?.[key]?.url);
+    if (!response.ok) {
+      throw new Error(`Failed to fetch "${key}" sound: ${response.status}`);
+    }
+    return response.arrayBuffer();
+  }
+
+  startLoop(key) {
+    const ctx = this.state.audioContexts[key];
+    if (!ctx || !ctx.buffer || !ctx.duration) return;
+    this.teardownLoop(key);
+    ctx.isPlaying = true;
+    ctx.nextStart = this.audioContext.currentTime + 0.1;
+    ctx.loopTimer = setInterval(() => this.scheduleLoopSources(key), 500);
+    this.scheduleLoopSources(key);
+  }
+
+  scheduleLoopSources(key) {
+    const ctx = this.state.audioContexts[key];
+    if (!ctx || !ctx.isPlaying || !ctx.buffer || !ctx.duration) return;
+    const horizon = this.audioContext.currentTime + this.loopLookaheadSeconds;
+    while (ctx.nextStart < horizon) {
+      const src = this.audioContext.createBufferSource();
+      src.buffer = ctx.buffer;
+      src.connect(ctx.gain);
+      src.onended = () => {
+        ctx.scheduledSources = ctx.scheduledSources.filter(s => s !== src);
+      };
+      src.start(ctx.nextStart);
+      ctx.scheduledSources.push(src);
+      ctx.nextStart += ctx.duration;
+    }
+  }
+
+  teardownLoop(key) {
+    const ctx = this.state.audioContexts[key];
+    if (!ctx) return;
+    if (ctx.loopTimer) {
+      clearInterval(ctx.loopTimer);
+      ctx.loopTimer = null;
+    }
+    (ctx.scheduledSources || []).forEach(src => {
+      try {
+        src.stop();
+      } catch (err) {
+        // Source already finished or stopped; nothing to clean up.
+      }
+    });
+    ctx.scheduledSources = [];
+    ctx.isPlaying = false;
   }
 
   stopAll(savePreset = true) {
@@ -355,6 +454,9 @@ class AmbientApp extends LitElement {
     );
     window.removeEventListener('pagehide', this.handlePageHide);
     this.releaseWakeLock();
+    Object.keys(this.state.audioContexts).forEach(key =>
+      this.teardownLoop(key)
+    );
     if ('mediaSession' in navigator) {
       navigator.mediaSession.setActionHandler('play', null);
       navigator.mediaSession.setActionHandler('pause', null);

@@ -86,6 +86,42 @@
             },
             {
               "kind": "method",
+              "name": "getSound",
+              "parameters": [
+                {
+                  "name": "key"
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "startLoop",
+              "parameters": [
+                {
+                  "name": "key"
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "scheduleLoopSources",
+              "parameters": [
+                {
+                  "name": "key"
+                }
+              ]
+            },
+            {
+              "kind": "method",
+              "name": "teardownLoop",
+              "parameters": [
+                {
+                  "name": "key"
+                }
+              ]
+            },
+            {
+              "kind": "method",
               "name": "stopAll",
               "parameters": [
                 {
@@ -165,7 +201,15 @@
               "type": {
                 "text": "object"
               },
-              "default": "{\n      audioElements: {},\n      playingSettings: {},\n    }"
+              "default": "{\n      audioElements: {},\n      audioContexts: {},\n      playingSettings: {},\n    }"
+            },
+            {
+              "kind": "field",
+              "name": "audioContext",
+              "type": {
+                "text": "null"
+              },
+              "default": "null"
             },
             {
               "kind": "field",
@@ -174,6 +218,14 @@
                 "text": "null"
               },
               "default": "null"
+            },
+            {
+              "kind": "field",
+              "name": "loopLookaheadSeconds",
+              "type": {
+                "text": "number"
+              },
+              "default": "2"
             },
             {
               "kind": "field",
